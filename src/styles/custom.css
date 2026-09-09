@@ -2551,8 +2551,8 @@ input[type="date"]:focus {
   gap: 14px;
   padding: 16px 18px;
   border-radius: 12px;
-  background: #ffe065;
-  border-left: 5px solid #f8b600;
+  background: #ff6565;
+  border-left: 5px solid #f80000;
   box-shadow: 0 4px 12px rgba(59, 130, 246, 0.08);
   margin: 12px 0;
 }
@@ -2567,15 +2567,15 @@ input[type="date"]:focus {
 }
 
 .edit-alert-title {
-  font-size: 15px;
+  font-size: 18px;
   font-weight: 700;
-  color: #1e3a8a;
+  color: #040d25;
   margin-bottom: 6px;
 }
 
 .edit-alert-text {
-  font-size: 14px;
-  color: #334155;
+  font-size: 16px;
+  color: #041122;
   line-height: 1.6;
   white-space: pre-line; /* รองรับข้อความหลายบรรทัด */
 }

@@ -4,6 +4,17 @@ import Swal from "sweetalert2";
 import { useNavigate } from "react-router-dom";
 import html2pdf from "html2pdf.js";
 import { GoChecklist } from "react-icons/go";
+
+const getResponseList = (data, responseKeys) => {
+  if (Array.isArray(data)) return data;
+
+  for (const key of responseKeys) {
+    if (Array.isArray(data?.[key])) return data[key];
+  }
+
+  return [];
+};
+
 const SalepersonView_DataCustomer = ({ idForm }) => {
   const navigate = useNavigate();
   const pdfRef = useRef();
@@ -89,6 +100,8 @@ const SalepersonView_DataCustomer = ({ idForm }) => {
     loanAmount: "",
     customerType: "",
   });
+  const [loanTypeOptions, setLoanTypeOptions] = useState([]);
+  const [customerTypeOptions, setCustomerTypeOptions] = useState([]);
 
   const [images, setImages] = useState({
     img1: null,
@@ -294,12 +307,18 @@ const SalepersonView_DataCustomer = ({ idForm }) => {
       /* ===============================
           🧾 ข้อมูลฟอร์ม (JSON)
         =============================== */
+      const selectedLoanTypeName = getLoanTypeName(formData2.customerType);
+      const selectedCustomerTypeName = getCustomerTypeName(formData2.loanType);
       const payload = {
         ...formData,
         ...formData2,
         idForm: idForm,
         LvChk: getDataLvChk,
         CTM_birthdate: birthdayCE,
+        LTNL_Name: selectedLoanTypeName,
+        CMTN_Name: selectedCustomerTypeName,
+        customerTypeName: selectedLoanTypeName,
+        loanTypeName: selectedCustomerTypeName,
       };
 
       formDataUpload.append("payload", JSON.stringify(payload));
@@ -513,36 +532,60 @@ const SalepersonView_DataCustomer = ({ idForm }) => {
     return `${ceYear}-${month.padStart(2, "0")}-${day.padStart(2, "0")}`;
   };
 
-  const getCustomerTypeName = (type) => {
-    const customerTypes = {
-      1: "สินเชื่อส่วนบุคคล",
-      2: "สินเชื่อนาโนไฟแนนซ์",
-      3: "สินเชื่อที่ดิน",
-      4: "สินเชื่อโซลาร์รูฟท็อป",
-      // 5: "สินเชื่อโซลาร์แอร์",
-      6: "สินเชื่อโซลาร์ไมโครอินเวอร์เตอร์",
-      7: "สินเชื่อเช่าซื้อ (รถจักรยานยนต์ใหม่)",
-      8: "สินเชื่อเช่าซื้อ (รถแลกเงิน)",
-      9: "สินเชื่อทะเบียนรถ",
-      10: "สินเชื่อโซลาร์แอร์",
-    };
+  const getLoanTypes = async () => {
+    try {
+      const { data } = await apiClient.get("/api/insurances/customtype/loan");
+      const result = getResponseList(data, [
+        "loanTypes",
+        "loanType",
+        "sqlLoanType",
+        "result",
+        "data",
+      ]);
 
-    return customerTypes[type] || "-";
+      setLoanTypeOptions(
+        result.filter((item) => String(item?.LTNL_Status) === "1"),
+      );
+    } catch (error) {
+      console.error("โหลดข้อมูลประเภทสินเชื่อไม่สำเร็จ:", error);
+      setLoanTypeOptions([]);
+    }
   };
-  const getCustomerTypeText = (type) => {
-    const customerTypes = {
-      1: "ลูกค้าใหม่",
-      2: "ลูกค้าใหม่ (ลูกค้าเก่าปิดบัญชี ตั้งแต่ 1 ปี กลับมาใช้บริการ)",
-      3: "ลูกค้าใหม่ (ย้ายไฟแนนซ์)",
-      4: "ลูกค้าเก่า",
-      5: "ลูกค้าเก่า (ย้ายไฟแนนซ์)",
-      6: "ลูกค้าเก่าต่อสัญญา/RENEW (ขอตรวจนอกหลักเกณฑ์)",
-      7: "ลูกค้าเก่าต่อสัญญา/RENEW เพิ่มวงเงิน",
-      8: "ลูกค้าเก่าต่อสัญญา/RENEW เงื่อนไขการชำระรายงวด มีการต่อสัญญาต่อเนื่อง ตั้งแต่ 1 ปีขึ้นไป",
-      9: "ลูกค้าเก่า เงื่อนไขสินเชื่อเพื่อให้ความช่วยเหลือลูกหนี้",
-    };
 
-    return customerTypes[type] || "-";
+  const getCustomerTypes = async () => {
+    try {
+      const { data } = await apiClient.get(
+        "/api/insurances/customtype/customer",
+      );
+      const result = getResponseList(data, [
+        "customerTypes",
+        "customerType",
+        "sqlCustomerType",
+        "result",
+        "data",
+      ]);
+
+      setCustomerTypeOptions(
+        result.filter((item) => String(item?.CMTN_Status) === "1"),
+      );
+    } catch (error) {
+      console.error("โหลดข้อมูลประเภทลูกค้าไม่สำเร็จ:", error);
+      setCustomerTypeOptions([]);
+    }
+  };
+
+  const getLoanTypeName = (type) => {
+    return (
+      loanTypeOptions.find((item) => String(item?.LTNL_id) === String(type))
+        ?.LTNL_Name || "-"
+    );
+  };
+
+  const getCustomerTypeName = (type) => {
+    return (
+      customerTypeOptions.find((item) => String(item?.CMTN_id) === String(type))
+        ?.CMTN_Name || "-"
+    );
   };
 
   const handlePhoneChange = (e) => {
@@ -650,6 +693,8 @@ const SalepersonView_DataCustomer = ({ idForm }) => {
 
   useEffect(() => {
     handleDownloadPDF(idForm);
+    getLoanTypes();
+    getCustomerTypes();
   }, []);
 
   useEffect(() => {
@@ -670,7 +715,7 @@ const SalepersonView_DataCustomer = ({ idForm }) => {
   return (
     <div>
       {getDataEditReport?.SCORE_additional_fee_Edit && (
-        <div className="edit-alert-card">
+        <div className="edit-alert-card"> 
           <div className="edit-alert-icon">⚠️</div>
 
           <div className="edit-alert-content">
@@ -937,23 +982,19 @@ const SalepersonView_DataCustomer = ({ idForm }) => {
               <select
                 name="customerType"
                 value={formData2.customerType}
-                onChange={(e) =>
-                  setFormData2({ ...formData2, customerType: e.target.value })
-                }
+                onChange={(e) => {
+                  setFormData2({ ...formData2, customerType: e.target.value });
+                  setIsFormChanged(true);
+                }}
                 disabled={getDataShow?.Form_verification_status === "Lv0N"}
                 className="input-select"
               >
                 <option value="">-- เลือกประเภทสินเชื่อ --</option>
-                <option value="1">สินเชื่อส่วนบุคคล</option>
-                <option value="2">สินเชื่อนาโนไฟแนนซ์</option>
-                <option value="3">สินเชื่อที่ดิน</option>
-                <option value="4">สินเชื่อโซลาร์รูฟท็อป</option>
-                {/* <option value="5">สินเชื่อโซลาร์แอร์</option> */}
-                <option value="6">สินเชื่อโซลาร์ไมโครอินเวอร์เตอร์</option>
-                <option value="7">สินเชื่อเช่าซื้อ (รถจักรยานยนต์ใหม่)</option>
-                <option value="8">สินเชื่อเช่าซื้อ (รถแลกเงิน)</option>
-                <option value="9">สินเชื่อทะเบียนรถ</option>
-                <option value="10">สินเชื่อโซลาร์แอร์</option>
+                {loanTypeOptions.map((item) => (
+                  <option key={item.LTNL_id} value={item.LTNL_id}>
+                    {item.LTNL_Name}
+                  </option>
+                ))}
               </select>
             </div>
 
@@ -985,30 +1026,18 @@ const SalepersonView_DataCustomer = ({ idForm }) => {
                 name="loanType"
                 value={formData2.loanType}
                 disabled={getDataShow?.Form_verification_status === "Lv0N"}
-                onChange={(e) =>
-                  setFormData2({ ...formData2, loanType: e.target.value })
-                }
+                onChange={(e) => {
+                  setFormData2({ ...formData2, loanType: e.target.value });
+                  setIsFormChanged(true);
+                }}
                 className="input-select"
               >
                 <option value="">-- เลือกประเภทลูกค้า --</option>
-                <option value="1">ลูกค้าใหม่</option>
-                <option value="2">
-                  ลูกค้าใหม่ (ลูกค้าเก่าปิดบัญชี ตั้งแต่ 1 ปี กลับมาใช้บริการ)
-                </option>
-                <option value="3">ลูกค้าใหม่ (ย้ายไฟแนนซ์)</option>
-                <option value="4">ลูกค้าเก่า</option>
-                <option value="5">ลูกค้าเก่า (ย้ายไฟแนนซ์)</option>
-                <option value="6">
-                  ลูกค้าเก่าต่อสัญญา/RENEW (ขอตรวจนอกหลักเกณฑ์)
-                </option>
-                <option value="7">ลูกค้าเก่าต่อสัญญา/RENEW เพิ่มวงเงิน</option>
-                <option value="8">
-                  ลูกค้าเก่าต่อสัญญา/RENEW เงื่อนไขการชำระรายงวด
-                  มีการต่อสัญญาต่อเนื่อง ตั้งแต่ 1 ปีขึ้นไป
-                </option>
-                <option value="9">
-                  ลูกค้าเก่า เงื่อนไขสินเชื่อเพื่อให้ความช่วยเหลือลูกหนี้
-                </option>
+                {customerTypeOptions.map((item) => (
+                  <option key={item.CMTN_id} value={item.CMTN_id}>
+                    {item.CMTN_Name}
+                  </option>
+                ))}
               </select>
             </div>
           </div>
@@ -1672,73 +1701,107 @@ const SalepersonView_DataCustomer = ({ idForm }) => {
               marginTop: "18px",
             }}
           >
-            {/* ✅ กล่องผู้ให้ความยินยอม */}
-            <div
-              style={{
-                border: "1px solid #000",
-                borderRadius: "22px",
-                width: "400px",
-                padding: "6px 10px", // 🔻 จาก 10px → 6px
-                marginBottom: "12px",
-                textAlign: "center",
-              }}
-            >
-              <div
-                style={{ display: "flex", alignItems: "center" }}
-                className="pt-2"
-              >
-                {/* ไอคอนติ๊ก */}
-                <img src="/5290982.png" width={20} alt="signature-icon" />
-
-                {/* ข้อความ + เส้น */}
-                <div style={{ textAlign: "left", fontSize: "20px" }}>
-                  &nbsp;&nbsp;ลงชื่อ&nbsp;
-                  ..........................................................................
-                  <br />
-                </div>
-              </div>
-              <div
-                style={{
-                  // marginLeft: "56px",
-                  marginTop: "6px",
-                  width: "430px",
-                  position: "relative",
-                  fontSize: "20px",
-                }}
-              >
-                {/* วงเล็บ + เส้น */}(
-                ..........................................................................
-                )
-                <span style={{ fontSize: "20px", marginLeft: "8px" }}>
-                  ตัวบรรจง
-                </span>
-                {/* ชื่อ (ลอยบนเส้น) */}
-                <div
-                  style={{
-                    position: "absolute",
-                    top: "-10px", // 🔑 ปรับระดับความลอย
-                    left: "45%",
-                    transform: "translateX(-50%)",
-                    background: "#fff", // 🔑 กันเส้นทับตัวอักษร
-                    padding: "0 8px",
-                    whiteSpace: "nowrap",
-                    fontWeight: "normal",
-                  }}
-                >
-                  {getDataShow?.CTM_title_name}
-                  {getDataShow?.CTM_firstname} {getDataShow?.CTM_lastname}
-                </div>
-              </div>
-
-              <div style={{ fontSize: "20px", fontWeight: 800 }}>
-                ผู้ให้ความยินยอม
-              </div>
-            </div>
             {/* ✅ โซนพยาน (จัดซ้าย–ขวา) */}
             <div
               style={{
                 display: "flex",
                 gap: "16px", // ✅ ระยะห่างซ้าย-ขวา
+              }}
+            >
+              {/* ✅ พยานคนที่ 2 (แสดงเฉพาะตอนมีค่า) */}
+              {getDataShow?.Form_witness2_name && (
+                <div
+                  style={{
+                    marginTop: "18px",
+                    fontSize: "18px",
+                    fontWeight: "bold", // ✅ ตัวหนา
+                  }}
+                >
+                  <div
+                    style={{
+                      whiteSpace: "nowrap", // ✅ ไม่ให้ขึ้นบรรทัดใหม่
+                    }}
+                  >
+                    ข้าพเจ้าขอรับรองว่าเป็นลายพิมพ์นิ้วหัวแม่มือข้าง.........
+                  </div>
+
+                  <div>
+                    ของ {getDataShow?.CTM_title_name}
+                    {getDataShow?.CTM_firstname} {getDataShow?.CTM_lastname}{" "}
+                    จริง
+                  </div>
+                </div>
+              )}
+
+              {/* ✅ กล่องผู้ให้ความยินยอม */}
+              <div
+                style={{
+                  border: "1px solid #000",
+                  borderRadius: "22px",
+                  width: "400px",
+                  padding: "6px 10px", // 🔻 จาก 10px → 6px
+                  marginBottom: "12px",
+                  textAlign: "center",
+                }}
+              >
+                <div
+                  style={{ display: "flex", alignItems: "center" }}
+                  className="pt-2"
+                >
+                  {/* ไอคอนติ๊ก */}
+                  <img src="/5290982.png" width={20} alt="signature-icon" />
+
+                  {/* ข้อความ + เส้น */}
+                  <div style={{ textAlign: "left", fontSize: "20px" }}>
+                    &nbsp;&nbsp;ลงชื่อ&nbsp;
+                    ..........................................................................
+                    <br />
+                  </div>
+                </div>
+                <div
+                  style={{
+                    // marginLeft: "56px",
+                    marginTop: "6px",
+                    width: "430px",
+                    position: "relative",
+                    fontSize: "20px",
+                  }}
+                >
+                  {/* วงเล็บ + เส้น */}(
+                  ..........................................................................
+                  )
+                  <span style={{ fontSize: "20px", marginLeft: "8px" }}>
+                    ตัวบรรจง
+                  </span>
+                  {/* ชื่อ (ลอยบนเส้น) */}
+                  <div
+                    style={{
+                      position: "absolute",
+                      top: "-10px", // 🔑 ปรับระดับความลอย
+                      left: "45%",
+                      transform: "translateX(-60%)",
+                      background: "#fff", // 🔑 กันเส้นทับตัวอักษร
+                      padding: "0 8px",
+                      whiteSpace: "nowrap",
+                      fontWeight: "normal",
+                    }}
+                  >
+                   {getDataShow?.CTM_title_name}
+                    {getDataShow?.CTM_firstname} {getDataShow?.CTM_lastname}
+                  </div>
+                </div>
+
+                <div style={{ fontSize: "20px", fontWeight: 800 }}>
+                  ผู้ให้ความยินยอม
+                </div>
+              </div>
+            </div>
+
+            {/* ✅ โซนพยาน (จัดซ้าย–ขวา) */}
+            <div
+              style={{
+                display: "flex",
+                // gap: "20px", // ✅ ระยะห่างซ้าย-ขวา
               }}
             >
               {/* ✅ พยานคนที่ 2 (แสดงเฉพาะตอนมีค่า) */}
@@ -1940,12 +2003,12 @@ const SalepersonView_DataCustomer = ({ idForm }) => {
 
                   <InfoItem
                     label="ประเภทสินเชื่อ"
-                    value={getCustomerTypeName(formData2.customerType)}
+                    value={getLoanTypeName(formData2.customerType)}
                   />
 
                   <InfoItem
                     label="ประเภทลูกค้า"
-                    value={getCustomerTypeText(formData2.loanType)}
+                    value={getCustomerTypeName(formData2.loanType)}
                   />
 
                   <InfoItem

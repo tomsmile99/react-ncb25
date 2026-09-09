@@ -30,6 +30,16 @@ const convertToThaiDate = (dateString) => {
   return `${day} ${month} ${year}`;
 };
 
+const getResponseList = (data, responseKeys) => {
+  if (Array.isArray(data)) return data;
+
+  for (const key of responseKeys) {
+    if (Array.isArray(data?.[key])) return data[key];
+  }
+
+  return [];
+};
+
 const SalepersonView_updatephoto = ({ idForm }) => {
   const navigate = useNavigate();
   //get
@@ -40,7 +50,6 @@ const SalepersonView_updatephoto = ({ idForm }) => {
     CTM_citizen_id: "",
     CTM_birthdate: "",
     CTM_phone: "",
-
     CTM_house_no: "",
     CTM_moo: "",
     CTM_soi: "",
@@ -60,6 +69,8 @@ const SalepersonView_updatephoto = ({ idForm }) => {
     loanAmount: "",
     customerType: "",
   });
+  const [loanTypeOptions, setLoanTypeOptions] = useState([]);
+  const [customerTypeOptions, setCustomerTypeOptions] = useState([]);
 
   const [images, setImages] = useState({
     img1: null,
@@ -254,11 +265,17 @@ const SalepersonView_updatephoto = ({ idForm }) => {
 
     try {
       const formDataUpload = new FormData();
+      const selectedLoanTypeName = getLoanTypeName(formData2.customerType);
+      const selectedCustomerTypeName = getCustomerTypeName(formData2.loanType);
 
       formDataUpload.append("idForm", idForm);
       formDataUpload.append("loanType", formData2.loanType);
       formDataUpload.append("loanAmount", formData2.loanAmount);
       formDataUpload.append("customerType", formData2.customerType);
+      formDataUpload.append("LTNL_Name", selectedLoanTypeName);
+      formDataUpload.append("CMTN_Name", selectedCustomerTypeName);
+      formDataUpload.append("loanTypeName", selectedCustomerTypeName);
+      formDataUpload.append("customerTypeName", selectedLoanTypeName);
 
       if (images.img1) formDataUpload.append("img1", images.img1);
       if (images.img2) formDataUpload.append("img2", images.img2);
@@ -270,6 +287,8 @@ const SalepersonView_updatephoto = ({ idForm }) => {
       // formDataUpload.forEach((value, key) => {
       //   console.log(key, value);
       // });
+
+      // return
 
       const { data } = await apiClient.post(
         "/api/insurances/datacustomers/updateData_evidence",
@@ -329,36 +348,60 @@ const SalepersonView_updatephoto = ({ idForm }) => {
     return Number(value).toLocaleString("en-US");
   };
 
-  const getCustomerTypeName = (type) => {
-    const customerTypes = {
-      1: "สินเชื่อส่วนบุคคล",
-      2: "สินเชื่อนาโนไฟแนนซ์",
-      3: "สินเชื่อที่ดิน",
-      4: "สินเชื่อโซลาร์รูฟท็อป",
-      // 5: "สินเชื่อโซลาร์แอร์",
-      6: "สินเชื่อโซลาร์ไมโครอินเวอร์เตอร์",
-      7: "สินเชื่อเช่าซื้อ (รถจักรยานยนต์ใหม่)",
-      8: "สินเชื่อเช่าซื้อ (รถแลกเงิน)",
-      9: "สินเชื่อทะเบียนรถ",
-      10: "สินเชื่อโซลาร์แอร์",
-    };
+  const getLoanTypes = async () => {
+    try {
+      const { data } = await apiClient.get("/api/insurances/customtype/loan");
+      const result = getResponseList(data, [
+        "loanTypes",
+        "loanType",
+        "sqlLoanType",
+        "result",
+        "data",
+      ]);
 
-    return customerTypes[type] || "-";
+      setLoanTypeOptions(
+        result.filter((item) => String(item?.LTNL_Status) === "1"),
+      );
+    } catch (error) {
+      console.error("โหลดข้อมูลประเภทสินเชื่อไม่สำเร็จ:", error);
+      setLoanTypeOptions([]);
+    }
   };
-  const getCustomerTypeText = (type) => {
-    const customerTypes = {
-      1: "ลูกค้าใหม่",
-      2: "ลูกค้าใหม่ (ลูกค้าเก่าปิดบัญชี ตั้งแต่ 1 ปี กลับมาใช้บริการ)",
-      3: "ลูกค้าใหม่ (ย้ายไฟแนนซ์)",
-      4: "ลูกค้าเก่า",
-      5: "ลูกค้าเก่า (ย้ายไฟแนนซ์)",
-      6: "ลูกค้าเก่าต่อสัญญา/RENEW (ขอตรวจนอกหลักเกณฑ์)",
-      7: "ลูกค้าเก่าต่อสัญญา/RENEW เพิ่มวงเงิน",
-      8: "ลูกค้าเก่าต่อสัญญา/RENEW เงื่อนไขการชำระรายงวด มีการต่อสัญญาต่อเนื่อง ตั้งแต่ 1 ปีขึ้นไป",
-      9: "ลูกค้าเก่า เงื่อนไขสินเชื่อเพื่อให้ความช่วยเหลือลูกหนี้",
-    };
 
-    return customerTypes[type] || "-";
+  const getCustomerTypes = async () => {
+    try {
+      const { data } = await apiClient.get(
+        "/api/insurances/customtype/customer",
+      );
+      const result = getResponseList(data, [
+        "customerTypes",
+        "customerType",
+        "sqlCustomerType",
+        "result",
+        "data",
+      ]);
+
+      setCustomerTypeOptions(
+        result.filter((item) => String(item?.CMTN_Status) === "1"),
+      );
+    } catch (error) {
+      console.error("โหลดข้อมูลประเภทลูกค้าไม่สำเร็จ:", error);
+      setCustomerTypeOptions([]);
+    }
+  };
+
+  const getLoanTypeName = (type) => {
+    return (
+      loanTypeOptions.find((item) => String(item?.LTNL_id) === String(type))
+        ?.LTNL_Name || "-"
+    );
+  };
+
+  const getCustomerTypeName = (type) => {
+    return (
+      customerTypeOptions.find((item) => String(item?.CMTN_id) === String(type))
+        ?.CMTN_Name || "-"
+    );
   };
 
   const [checkList, setCheckList] = useState({
@@ -386,6 +429,8 @@ const SalepersonView_updatephoto = ({ idForm }) => {
 
   useEffect(() => {
     handleDownloadPDF(idForm);
+    getLoanTypes();
+    getCustomerTypes();
   }, []);
 
   return (
@@ -540,24 +585,20 @@ const SalepersonView_updatephoto = ({ idForm }) => {
               <select
                 name="customerType"
                 value={formData2.customerType}
-                onChange={(e) =>
-                  setFormData2({ ...formData2, customerType: e.target.value })
-                }
+                onChange={(e) => {
+                  setFormData2({ ...formData2, customerType: e.target.value });
+                  setErrors({ ...errors, customerType: false });
+                }}
                 className={`input-select ${
                   errors.customerType ? "input-error" : ""
                 }`}
               >
                 <option value="">-- เลือกประเภทสินเชื่อ --</option>
-                <option value="1">สินเชื่อส่วนบุคคล</option>
-                <option value="2">สินเชื่อนาโนไฟแนนซ์</option>
-                <option value="3">สินเชื่อที่ดิน</option>
-                <option value="4">สินเชื่อโซลาร์รูฟท็อป</option>
-                {/* <option value="5">สินเชื่อโซลาร์แอร์</option> */}
-                <option value="6">สินเชื่อโซลาร์ไมโครอินเวอร์เตอร์</option>
-                <option value="7">สินเชื่อเช่าซื้อ (รถจักรยานยนต์ใหม่)</option>
-                <option value="8">สินเชื่อเช่าซื้อ (รถแลกเงิน)</option>
-                <option value="9">สินเชื่อทะเบียนรถ</option>
-                <option value="10">สินเชื่อโซลาร์แอร์</option>
+                {loanTypeOptions.map((item) => (
+                  <option key={item.LTNL_id} value={item.LTNL_id}>
+                    {item.LTNL_Name}
+                  </option>
+                ))}
               </select>
             </div>
 
@@ -586,32 +627,20 @@ const SalepersonView_updatephoto = ({ idForm }) => {
               <select
                 name="loanType"
                 value={formData2.loanType}
-                onChange={(e) =>
-                  setFormData2({ ...formData2, loanType: e.target.value })
-                }
+                onChange={(e) => {
+                  setFormData2({ ...formData2, loanType: e.target.value });
+                  setErrors({ ...errors, loanType: false });
+                }}
                 className={`input-select ${
                   errors.loanType ? "input-error" : ""
                 }`}
               >
                 <option value="">-- เลือกประเภทลูกค้า --</option>
-                <option value="1">ลูกค้าใหม่</option>
-                <option value="2">
-                  ลูกค้าใหม่ (ลูกค้าเก่าปิดบัญชี ตั้งแต่ 1 ปี กลับมาใช้บริการ)
-                </option>
-                <option value="3">ลูกค้าใหม่ (ย้ายไฟแนนซ์)</option>
-                <option value="4">ลูกค้าเก่า</option>
-                <option value="5">ลูกค้าเก่า (ย้ายไฟแนนซ์)</option>
-                <option value="6">
-                  ลูกค้าเก่าต่อสัญญา/RENEW (ขอตรวจนอกหลักเกณฑ์)
-                </option>
-                <option value="7">ลูกค้าเก่าต่อสัญญา/RENEW เพิ่มวงเงิน</option>
-                <option value="8">
-                  ลูกค้าเก่าต่อสัญญา/RENEW เงื่อนไขการชำระรายงวด
-                  มีการต่อสัญญาต่อเนื่อง ตั้งแต่ 1 ปีขึ้นไป
-                </option>
-                <option value="9">
-                  ลูกค้าเก่า เงื่อนไขสินเชื่อเพื่อให้ความช่วยเหลือลูกหนี้
-                </option>
+                {customerTypeOptions.map((item) => (
+                  <option key={item.CMTN_id} value={item.CMTN_id}>
+                    {item.CMTN_Name}
+                  </option>
+                ))}
               </select>
             </div>
           </div>
@@ -821,12 +850,12 @@ const SalepersonView_updatephoto = ({ idForm }) => {
 
                       <InfoItem
                         label="ประเภทสินเชื่อ"
-                        value={getCustomerTypeName(formData2.customerType)}
+                        value={getLoanTypeName(formData2.customerType)}
                       />
 
                       <InfoItem
                         label="ประเภทลูกค้า"
-                        value={getCustomerTypeText(formData2.loanType)}
+                        value={getCustomerTypeName(formData2.loanType)}
                       />
 
                       <InfoItem
@@ -836,212 +865,256 @@ const SalepersonView_updatephoto = ({ idForm }) => {
                     </div>
                   </div>
 
-               <div
-  style={{
-    border: "1px solid #e5e7eb",
-    borderRadius: "16px",
-    padding: "24px",
-    background: "#ffffff",
-    marginBottom: "20px",
-    boxShadow: "0 2px 8px rgba(0,0,0,0.05)",
-  }}
->
-  {/* Progress */}
-  <div
-    style={{
-      marginBottom: "20px",
-      padding: "12px 16px",
-      background: "#f8fafc",
-      borderRadius: "10px",
-      border: "1px solid #e2e8f0",
-      display: "flex",
-      justifyContent: "space-between",
-      alignItems: "center",
-    }}
-  >
-    <span
-      style={{
-        fontWeight: 600,
-        color: "#334155",
-      }}
-    >
-      รายการตรวจสอบก่อนส่งข้อมูล
-    </span>
+                  <div
+                    style={{
+                      border: "1px solid #e5e7eb",
+                      borderRadius: "16px",
+                      padding: "24px",
+                      background: "#ffffff",
+                      marginBottom: "20px",
+                      boxShadow: "0 2px 8px rgba(0,0,0,0.05)",
+                    }}
+                  >
+                    {/* Progress */}
+                    <div
+                      style={{
+                        marginBottom: "20px",
+                        padding: "12px 16px",
+                        background: "#f8fafc",
+                        borderRadius: "10px",
+                        border: "1px solid #e2e8f0",
+                        display: "flex",
+                        justifyContent: "space-between",
+                        alignItems: "center",
+                      }}
+                    >
+                      <span
+                        style={{
+                          fontWeight: 600,
+                          color: "#334155",
+                        }}
+                      >
+                        รายการตรวจสอบก่อนส่งข้อมูล
+                      </span>
 
-    <span
-      style={{
-        background: "#dbeafe",
-        color: "#1d4ed8",
-        padding: "4px 10px",
-        borderRadius: "999px",
-        fontSize: "13px",
-        fontWeight: 700,
-      }}
-    >
-      {checkedCount}/10 ข้อ
-    </span>
-  </div>
+                      <span
+                        style={{
+                          background: "#dbeafe",
+                          color: "#1d4ed8",
+                          padding: "4px 10px",
+                          borderRadius: "999px",
+                          fontSize: "13px",
+                          fontWeight: 700,
+                        }}
+                      >
+                        {checkedCount}/10 ข้อ
+                      </span>
+                    </div>
 
-  {/* Section 1 */}
-  <div style={{ marginBottom: "20px" }}>
-    <h5
-      style={{
-        color: "#2563eb",
-        fontWeight: 700,
-        marginBottom: "12px",
-      }}
-    >
-      <GrDocumentText /> 1. ใบสมัครและหนังสือให้ความยินยอม
-    </h5>
+                    {/* Section 1 */}
+                    <div style={{ marginBottom: "20px" }}>
+                      <h5
+                        style={{
+                          color: "#2563eb",
+                          fontWeight: 700,
+                          marginBottom: "12px",
+                        }}
+                      >
+                        <GrDocumentText /> 1. ใบสมัครและหนังสือให้ความยินยอม
+                      </h5>
 
-    <label style={{ display: "block", marginBottom: "10px", paddingLeft: "41px" }}>
-      <input
-        type="checkbox"
-        checked={checkList.c1}
-        onChange={() => handleCheck("c1")}
-      />{" "}
-      ชื่อ - นามสกุลลูกค้า ถูกต้องตรงกัน
-    </label>
+                      <label
+                        style={{
+                          display: "block",
+                          marginBottom: "10px",
+                          paddingLeft: "41px",
+                        }}
+                      >
+                        <input
+                          type="checkbox"
+                          checked={checkList.c1}
+                          onChange={() => handleCheck("c1")}
+                        />{" "}
+                        ชื่อ - นามสกุลลูกค้า ถูกต้องตรงกัน
+                      </label>
 
-    <label style={{ display: "block", marginBottom: "10px" , paddingLeft: "41px" }}>
-      <input
-        type="checkbox"
-        checked={checkList.c2}
-        onChange={() => handleCheck("c2")}
-      />{" "}
-      วันเดือนปีเกิดลูกค้า ถูกต้องตรงกัน
-    </label>
+                      <label
+                        style={{
+                          display: "block",
+                          marginBottom: "10px",
+                          paddingLeft: "41px",
+                        }}
+                      >
+                        <input
+                          type="checkbox"
+                          checked={checkList.c2}
+                          onChange={() => handleCheck("c2")}
+                        />{" "}
+                        วันเดือนปีเกิดลูกค้า ถูกต้องตรงกัน
+                      </label>
 
-    <label style={{ display: "block", marginBottom: "10px" , paddingLeft: "41px" }}>
-      <input
-        type="checkbox"
-        checked={checkList.c3}
-        onChange={() => handleCheck("c3")}
-      />{" "}
-      เลขบัตรประชาชนลูกค้า ตรงกัน
-    </label>
+                      <label
+                        style={{
+                          display: "block",
+                          marginBottom: "10px",
+                          paddingLeft: "41px",
+                        }}
+                      >
+                        <input
+                          type="checkbox"
+                          checked={checkList.c3}
+                          onChange={() => handleCheck("c3")}
+                        />{" "}
+                        เลขบัตรประชาชนลูกค้า ตรงกัน
+                      </label>
 
-    <label style={{ display: "block" , paddingLeft: "41px"}}>
-      <input
-        type="checkbox"
-        checked={checkList.c4}
-        onChange={() => handleCheck("c4")}
-      />{" "}
-      เบอร์โทรศัพท์ ถูกต้องตรงกัน
-    </label>
-  </div>
+                      <label style={{ display: "block", paddingLeft: "41px" }}>
+                        <input
+                          type="checkbox"
+                          checked={checkList.c4}
+                          onChange={() => handleCheck("c4")}
+                        />{" "}
+                        เบอร์โทรศัพท์ ถูกต้องตรงกัน
+                      </label>
+                    </div>
 
-  <hr style={{ margin: "20px 0" }} />
+                    <hr style={{ margin: "20px 0" }} />
 
-  {/* Section 2 */}
-  <div style={{ marginBottom: "20px" }}>
-    <h5
-      style={{
-        color: "#2563eb",
-        fontWeight: 700,
-        marginBottom: "12px",
-      }}
-    >
-      <HiOutlineClipboardDocumentList /> 2. เอกสารทั้ง 3 ฉบับ
-    </h5>
+                    {/* Section 2 */}
+                    <div style={{ marginBottom: "20px" }}>
+                      <h5
+                        style={{
+                          color: "#2563eb",
+                          fontWeight: 700,
+                          marginBottom: "12px",
+                        }}
+                      >
+                        <HiOutlineClipboardDocumentList /> 2. เอกสารทั้ง 3 ฉบับ
+                      </h5>
 
-    <label style={{ display: "block", marginBottom: "10px" , paddingLeft: "41px"}}>
-      <input
-        type="checkbox"
-        checked={checkList.c5}
-        onChange={() => handleCheck("c5")}
-      />{" "}
-      ไม่มีการลงนามเขียนทับ/ย้ำ
-    </label>
+                      <label
+                        style={{
+                          display: "block",
+                          marginBottom: "10px",
+                          paddingLeft: "41px",
+                        }}
+                      >
+                        <input
+                          type="checkbox"
+                          checked={checkList.c5}
+                          onChange={() => handleCheck("c5")}
+                        />{" "}
+                        ไม่มีการลงนามเขียนทับ/ย้ำ
+                      </label>
 
-    <label style={{ display: "block", marginBottom: "10px" , paddingLeft: "41px"}}>
-      <input
-        type="checkbox"
-        checked={checkList.c6}
-        onChange={() => handleCheck("c6")}
-      />{" "}
-      ลักษณะการลงนามเหมือนกันทุกฉบับ
-    </label>
+                      <label
+                        style={{
+                          display: "block",
+                          marginBottom: "10px",
+                          paddingLeft: "41px",
+                        }}
+                      >
+                        <input
+                          type="checkbox"
+                          checked={checkList.c6}
+                          onChange={() => handleCheck("c6")}
+                        />{" "}
+                        ลักษณะการลงนามเหมือนกันทุกฉบับ
+                      </label>
 
-    <label style={{ display: "block", paddingLeft: "41px" }}>
-      <input
-        type="checkbox"
-        checked={checkList.c7}
-        onChange={() => handleCheck("c7")}
-      />{" "}
-      ลงนามครบถ้วนทั้งลูกค้า และพยาน
-    </label>
-  </div>
+                      <label style={{ display: "block", paddingLeft: "41px" }}>
+                        <input
+                          type="checkbox"
+                          checked={checkList.c7}
+                          onChange={() => handleCheck("c7")}
+                        />{" "}
+                        ลงนามครบถ้วนทั้งลูกค้า และพยาน
+                      </label>
+                    </div>
 
-  <hr style={{ margin: "20px 0" }} />
+                    <hr style={{ margin: "20px 0" }} />
 
-  {/* Section 3 */}
-  <div>
-    <h5
-      style={{
-        color: "#2563eb",
-        fontWeight: 700,
-        marginBottom: "12px",
-      }}
-    >
-     <MdOutlineComputer />  3. ใบสมัครและข้อมูลในระบบ
-    </h5>
+                    {/* Section 3 */}
+                    <div>
+                      <h5
+                        style={{
+                          color: "#2563eb",
+                          fontWeight: 700,
+                          marginBottom: "12px",
+                        }}
+                      >
+                        <MdOutlineComputer /> 3. ใบสมัครและข้อมูลในระบบ
+                      </h5>
 
-    <label style={{ display: "block", marginBottom: "10px" , paddingLeft: "41px"}}>
-      <input
-        type="checkbox"
-        checked={checkList.c8}
-        onChange={() => handleCheck("c8")}
-      />{" "}
-      ประเภทสินเชื่อ ตรงกับในระบบ
-    </label>
+                      <label
+                        style={{
+                          display: "block",
+                          marginBottom: "10px",
+                          paddingLeft: "41px",
+                        }}
+                      >
+                        <input
+                          type="checkbox"
+                          checked={checkList.c8}
+                          onChange={() => handleCheck("c8")}
+                        />{" "}
+                        ประเภทสินเชื่อ ตรงกับในระบบ
+                      </label>
 
-    <label style={{ display: "block", marginBottom: "10px" , paddingLeft: "41px"}}>
-      <input
-        type="checkbox"
-        checked={checkList.c9}
-        onChange={() => handleCheck("c9")}
-      />{" "}
-      วงเงินสินเชื่อ ตรงกับในระบบ
-    </label>
+                      <label
+                        style={{
+                          display: "block",
+                          marginBottom: "10px",
+                          paddingLeft: "41px",
+                        }}
+                      >
+                        <input
+                          type="checkbox"
+                          checked={checkList.c9}
+                          onChange={() => handleCheck("c9")}
+                        />{" "}
+                        วงเงินสินเชื่อ ตรงกับในระบบ
+                      </label>
 
-    <label style={{ display: "block" , paddingLeft: "41px"}}>
-      <input
-        type="checkbox"
-        checked={checkList.c10}
-        onChange={() => handleCheck("c10")}
-      />{" "}
-      ประเภทลูกค้า เลือกถูกต้อง
-    </label>
-  </div>
+                      <label style={{ display: "block", paddingLeft: "41px" }}>
+                        <input
+                          type="checkbox"
+                          checked={checkList.c10}
+                          onChange={() => handleCheck("c10")}
+                        />{" "}
+                        ประเภทลูกค้า เลือกถูกต้อง
+                      </label>
+                    </div>
 
-  {/* Alert */}
-  <div
-    style={{
-      marginTop: "24px",
-      padding: "14px 16px",
-      borderRadius: "12px",
-      background: isAllChecked ? "#f0fdf4" : "#fffbeb",
-      border: isAllChecked
-        ? "1px solid #86efac"
-        : "1px solid #fde68a",
-      color: isAllChecked ? "#166534" : "#92400e",
-    }}
-  >
-    <div style={{ fontWeight: 700 }}>
-      {isAllChecked ? "✅ ตรวจสอบครบถ้วนแล้ว" : "⚠️ กรุณาตรวจสอบข้อมูลให้ครบ"}
-    </div>
+                    {/* Alert */}
+                    <div
+                      style={{
+                        marginTop: "24px",
+                        padding: "14px 16px",
+                        borderRadius: "12px",
+                        background: isAllChecked ? "#f0fdf4" : "#fffbeb",
+                        border: isAllChecked
+                          ? "1px solid #86efac"
+                          : "1px solid #fde68a",
+                        color: isAllChecked ? "#166534" : "#92400e",
+                      }}
+                    >
+                      <div style={{ fontWeight: 700 }}>
+                        {isAllChecked
+                          ? "✅ ตรวจสอบครบถ้วนแล้ว"
+                          : "⚠️ กรุณาตรวจสอบข้อมูลให้ครบ"}
+                      </div>
 
-    <div
-      style={{
-        marginTop: "4px",
-        fontSize: "13px",
-      }}
-    >
-      ต้องเลือกครบทั้ง 10 รายการก่อนจึงจะสามารถส่งข้อมูลได้
-    </div>
-  </div>
-</div>
+                      <div
+                        style={{
+                          marginTop: "4px",
+                          fontSize: "13px",
+                        }}
+                      >
+                        ต้องเลือกครบทั้ง 10 รายการก่อนจึงจะสามารถส่งข้อมูลได้
+                      </div>
+                    </div>
+                  </div>
 
                   {/* <div
                     style={{

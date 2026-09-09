@@ -57,7 +57,7 @@ import AdminViewPage from "./setDefaultPages/admin/AdminViewPage";
 import Admin_CheckCredit from "./setDefaultPages/admin/Admin_CheckCredit";
 import Admin_ReportTableChkCredit from "./setDefaultPages/admin/Admin_ReportTableChkCredit";
 import Admin_Management from "./setDefaultPages/admin/Admin_Management";
-// import Admin_ManagementCustomType from "./setDefaultPages/admin/Admin_ManagementCustomType";
+import Admin_ManagementCustomType from "./setDefaultPages/admin/Admin_ManagementCustomType";
 
 import Admin_ManagementUser from "./setDefaultPages/admin/Admin_ManagementUser";
 
@@ -372,11 +372,11 @@ const App = () => {
                   element={<Admin_ManagementUser />}
                 />
 
-{/*                 
+                
                 <Route
                   path="/Admin_ManagementCustomType"
                   element={<Admin_ManagementCustomType />}
-                /> */}
+                />
 
 
                 <Route

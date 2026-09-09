@@ -351,7 +351,7 @@ const reportNCBLite = () => {
         คะแนนเครดิต: item.SCORE_credit_score ?? "-",
         "คุณสู้ เราช่วย":
           item.SCORE_project_status === "y" ? "เข้าร่วม" : "ไม่เข้าร่วม",
-        บุคคลล้มละลาย: item.SCORE_project_status === "yes" ? "เป็น" : "ไม่เป็น",
+        บุคคลล้มละลาย: item.SCORE_bankrupt_status === "yes" ? "เป็น" : "ไม่เป็น",
         ผลการพิจารณาการให้สินเชื่อ: renderApprovalResult(item),
         ระดับคะแนนเครดิต: item.SCORE_credit_level ?? "-",
         ความน่าจะเป็นในการชำระหนี้: item.SCORE_payment_behavior ?? "-",

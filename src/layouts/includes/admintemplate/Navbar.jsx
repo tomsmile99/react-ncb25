@@ -366,6 +366,16 @@ const Navbar = ({
                     {/* <Badge count={getemployee_contain_Counts} /> */}
                   </NavLink>
                 </li>
+                <li className="nav-item">
+                  <NavLink to="/Admin_ManagementCustomType" className={navClass}>
+                    <BiSolidEditLocation
+                      className=""
+                      style={{ color: "#06407aff", fontSize: "19px" }}
+                    />
+                    <p>ประเภทสินเชื่อ & ประเภทลูกค้า</p>
+                    {/* <Badge count={getemployee_contain_Counts} /> */}
+                  </NavLink>
+                </li>
               </>
             )}
           </ul>
