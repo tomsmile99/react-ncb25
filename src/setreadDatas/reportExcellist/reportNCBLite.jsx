@@ -378,6 +378,7 @@ const reportNCBLite = () => {
             : item.consentTruck_LvStatus === "Lv1"
               ? "จัดส่งแล้ว"
               : "",
+        เหตุผลประกอบ: item.Form_Detal_approval ?? "-",
       }));
 
       // 🔹 สร้าง worksheet

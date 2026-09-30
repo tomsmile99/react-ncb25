@@ -161,7 +161,7 @@ const PdfViewer = () => {
           ขอตรวจสอบข้อมูลเครดิตลูกค้า ที่ไม่เข้าตามเกณฑ์การตรวจสอบข้อมูลเครดิต
           เลขที่ {probationaryEmployees.FormOutside_number} ลงวันที่{" "}
           {/* {convertToThaiDate(probationaryEmployees.FormOutside_created_at)} */}{" "}
-          31 มี.ค. 2569 โดยมีรายละเอียดดังนี้
+          {probationaryEmployees.FormOutside_number_date} โดยมีรายละเอียดดังนี้
         </div>
 
         {/* 🔥 รายละเอียดลูกค้า */}

@@ -16,7 +16,7 @@ import { MdEditLocationAlt } from "react-icons/md";
 import Swal from "sweetalert2";
 import { AiOutlineFileSearch } from "react-icons/ai";
 import { IoDocumentTextOutline } from "react-icons/io5";
-import { FaEdit } from "react-icons/fa";
+import { FaEdit, FaEye } from "react-icons/fa";
 import { FaRegIdCard } from "react-icons/fa";
 
 const convertToThaiDate = (dateString) => {
@@ -104,6 +104,14 @@ const convertToThaiDate1 = (dateString) => {
 
   return `${day} ${month} ${year}`;
 };
+
+const escapeHtml = (value = "") =>
+  String(value)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#039;");
 
 const AdminManagement = () => {
   const getstore = useRecoilValue(userToken);
@@ -418,6 +426,29 @@ const AdminManagement = () => {
     window.open(url, "_blank");
   };
 
+  const handleViewApprovalDetail = (item) => {
+    const customerName = `${item.CTM_title_name || ""}${item.CTM_firstname || ""} ${item.CTM_lastname || ""}`;
+    const approvalDetail = item.Form_Detal_approval || "-";
+
+    Swal.fire({
+      icon: "info",
+      title: "รายละเอียดหมายเหตุ",
+      html: `
+        <div style="text-align:left; line-height:1.7;">
+          <div><strong>เลขที่แบบฟอร์ม:</strong> ${escapeHtml(item.CTM_form_number || "-")}</div>
+          <div><strong>ชื่อลูกค้า:</strong> ${escapeHtml(customerName)}</div>
+          <hr />
+          <div><strong>เหตุผลประกอบ:</strong></div>
+          <div style="margin-top:6px; padding:10px; background:#f8fafc; border-radius:8px;">
+            ${escapeHtml(approvalDetail)}
+          </div>
+        </div>
+      `,
+      confirmButtonText: "ปิด",
+      confirmButtonColor: "#0f3d78",
+    });
+  };
+
   const handleSave = async () => {
     try {
       const payload = {
@@ -676,6 +707,9 @@ const AdminManagement = () => {
                       <th className="text-center" style={{ width: "3%" }}>
                         รายงานผล
                       </th>
+<th className="text-center" style={{ width: "3%" }}>
+                        เหตุผลประกอบ
+                      </th>
 
                       {/* <th className="text" style={{ width: "5%" }}>
                         วันที่รายงานผลตรวจ
@@ -898,6 +932,26 @@ const AdminManagement = () => {
                                 <AiOutlineFileSearch />
                               </button>
                             </td>
+                                 <td>
+                             <div
+                                style={{
+                                  display: "flex",
+                                  alignItems: "center",
+                                  justifyContent: "center",
+                                  gap: "6px",
+                                  fontSize: "12px",
+                                  color: "#6c757d",
+                                }}
+                              >
+                                <button
+                                  className="btn-icon"
+                                  onClick={() => handleViewApprovalDetail(item)}
+                                  title="ดูรายละเอียดหมายเหตุ"
+                                >
+                                  <FaEye />
+                                </button>
+                                {item.Form_note_approval}
+                              </div>     </td>
                             {/* <td>{item.Form_Inspector}</td> */}
                             <td className="text-center">
                               <center>
@@ -985,11 +1039,7 @@ const AdminManagement = () => {
                                   </>
                                 )}
                               </center>
-                              <div
-                                style={{ fontSize: "12px", color: "#6c757d" }}
-                              >
-                                {item.Form_note_approval}
-                              </div>
+                             
                             </td>
                             {canEdit && (
                               <td>

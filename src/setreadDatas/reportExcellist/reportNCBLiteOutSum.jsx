@@ -288,7 +288,7 @@ const reportNCBLiteOutSum = () => {
         ประเภทสินเชื่อ: item.LTNL_Name ?? "-",
         วงเงินขอสินเชื่อ: item.Form_loan_amount ?? "-",
         คะแนนเครดิต: item.SCORE_credit_score ?? "-",
-        "คุณสู้ เราช่วย": item.SCORE_project_status === "y" ? "เคย" : "ไม่เคย",
+        "คุณสู้ เราช่วย": item.SCORE_project_status === "y" ? "เคย" : "ไม่เคย", 
         ผลการพิจารณา: item.SCORE_project_status === "y" ? "เคย" : "ไม่เคย",
         ระดับคะแนนเครดิต: item.SCORE_credit_level ?? "-",
         ความน่าจะเป็นในการชำระหนี้: item.SCORE_payment_behavior ?? "-",
@@ -298,6 +298,7 @@ const reportNCBLiteOutSum = () => {
         เลขที่สัญญา: item.Form_Contract_number ?? "-",
         การแก้ไขข้อมูล: item.Form_status_Edit === "1" ? "มี" : "",
         หมายเหตุ: item.SCORE_additional_fee ?? "-",
+        เหตุผลประกอบ: item.Form_Detal_approval ?? "-",
         หมายเหตุการขอยกเลิก :item.Form_note_approval ?? "-"
       }));
 

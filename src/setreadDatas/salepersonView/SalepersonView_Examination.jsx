@@ -98,6 +98,12 @@ const SalepersonView_Examination = () => {
   const [getDataShow, setgetDataShow] = useState([]); //แสดงข้อมูลเดี่ยว
   const [description, setDescription] = useState("");
   const [contractNumber, setContractNumber] = useState("");
+  const [approvalApprovedNote, setApprovalApprovedNote] = useState("");
+  const [approvalApprovedNoteError, setApprovalApprovedNoteError] =
+    useState(false);
+  const [approvalRejectedNote, setApprovalRejectedNote] = useState("");
+  const [approvalRejectedNoteError, setApprovalRejectedNoteError] =
+    useState(false);
   const [reasons, setReasons] = useState([]);
 
   const [showApproveWarning, setShowApproveWarning] = useState(false);
@@ -205,6 +211,14 @@ const SalepersonView_Examination = () => {
   const closePopup = () => {
     setShowPopup(false);
     setSelectedItem(null);
+    setApproval([]);
+    setReasons([]);
+    setContractNumber("");
+    setApprovalApprovedNote("");
+    setApprovalRejectedNote("");
+    setContractError(false);
+    setApprovalApprovedNoteError(false);
+    setApprovalRejectedNoteError(false);
   };
 
   // const handleReasonChange = async (event) => {
@@ -224,15 +238,12 @@ const SalepersonView_Examination = () => {
   const handleReasonChange = (e) => {
     const { value, checked } = e.target;
 
-    setReasons((prev) => {
-      if (checked) {
-        // ✅ ติ๊ก → เพิ่มค่า
-        return [...prev, value];
-      } else {
-        // ❌ เอาติ๊กออก → ลบค่า
-        return prev.filter((item) => item !== value);
-      }
-    });
+    setReasons(checked ? [value] : []);
+
+    if (!checked || value === "3" || value === "4") {
+      setApprovalRejectedNote("");
+      setApprovalRejectedNoteError(false);
+    }
   };
 
   //SMS
@@ -373,6 +384,11 @@ const SalepersonView_Examination = () => {
 
   //Report DSR Page
   const handleSubmitReport = async () => {
+    const shouldRequireApprovedNote = approval === "approved";
+    const shouldRequireRejectedNote =
+      approval === "rejected" &&
+      (reasons.includes("1") || reasons.includes("2"));
+
     // ==========================
     // ❌ rejected แต่ไม่เลือกเหตุผล
     // ==========================
@@ -408,6 +424,37 @@ const SalepersonView_Examination = () => {
       return; // ❌ หยุด ไม่ให้ยิง API
     }
 
+    if (shouldRequireApprovedNote && !approvalApprovedNote.trim()) {
+      setApprovalApprovedNoteError(true);
+
+      Swal.fire({
+        icon: "warning",
+        title: "ข้อมูลไม่ครบ",
+        text: "กรุณาระบุหมายเหตุ",
+      });
+
+      return;
+    }
+
+    if (shouldRequireRejectedNote && !approvalRejectedNote.trim()) {
+      setApprovalRejectedNoteError(true);
+
+      Swal.fire({
+        icon: "warning",
+        title: "ข้อมูลไม่ครบ",
+        text: "กรุณาระบุหมายเหตุ",
+      });
+
+      return;
+    }
+
+    const Form_Detal_approval =
+      approval === "approved"
+        ? approvalApprovedNote.trim()
+        : shouldRequireRejectedNote
+          ? approvalRejectedNote.trim()
+          : "";
+
     // ==========================
     // ✅ ผ่านเงื่อนไข ค่อยทำงานต่อ
     // ==========================
@@ -417,6 +464,8 @@ const SalepersonView_Examination = () => {
       approval,
       reasons: approval === "approved" ? [] : reasons, // ✅ ผ่าน = ส่ง array ว่าง
       contractNumber: approval === "approved" ? contractNumber : "",
+      Form_note_approval: approval === "approved" ? "" : reasons[0] || "",
+      Form_Detal_approval,
       CTM_phone: getDataShow?.CTM_phone || "", // ✅ ใส่เบอร์โทร
       CTM_business_zone: getDataShow?.CTM_business_zone || "",
     };
@@ -441,7 +490,7 @@ const SalepersonView_Examination = () => {
         setShowPopup(false);
         setSelectedItem(null);
 
-        Swal.fire({
+        await Swal.fire({
           icon: "success",
           title: "ส่งรายงานผลสำเร็จ!",
           timer: 1800,
@@ -477,6 +526,10 @@ const SalepersonView_Examination = () => {
   };
 
   const [contractError, setContractError] = useState(false);
+  const shouldShowApprovedNote = approval === "approved";
+  const shouldShowRejectedNote =
+    approval === "rejected" &&
+    (reasons.includes("1") || reasons.includes("2"));
 
   const validateApproval = () => {
     if (approval === "approved" && !contractNumber.trim()) {
@@ -1052,7 +1105,13 @@ const SalepersonView_Examination = () => {
                           value="approved"
                           style={{ marginRight: 12 }}
                           checked={approval === "approved"}
-                          onChange={() => setApproval("approved")}
+                          onChange={() => {
+                            setApproval("approved");
+                            setReasons([]);
+                            setApprovalRejectedNote("");
+                            setApprovalApprovedNoteError(false);
+                            setApprovalRejectedNoteError(false);
+                          }}
                         />
                         <span className="custom-radio approved"></span>
                         ผ่านการอนุมัติ
@@ -1068,7 +1127,14 @@ const SalepersonView_Examination = () => {
                           value="rejected"
                           style={{ marginRight: 12 }}
                           checked={approval === "rejected"}
-                          onChange={() => setApproval("rejected")}
+                          onChange={() => {
+                            setApproval("rejected");
+                            setContractNumber("");
+                            setContractError(false);
+                            setApprovalApprovedNote("");
+                            setApprovalApprovedNoteError(false);
+                            setApprovalRejectedNoteError(false);
+                          }}
                         />
                         <span className="custom-radio rejected"></span>
                         ไม่ผ่านการอนุมัติ
@@ -1199,6 +1265,76 @@ const SalepersonView_Examination = () => {
                           )}
                         </div>
                       </div>
+                    </div>
+                  )}
+
+                  {shouldShowApprovedNote && (
+                    <div className="form-group">
+                      <label>
+                        โปรดระบุเหตุผลประกอบ
+                        <span style={{ color: "#e5533d", marginLeft: 4 }}>
+                          *
+                        </span>
+                      </label>
+
+                      <textarea
+                        className={`input-normal ${
+                          approvalApprovedNoteError ? "input-error" : ""
+                        }`}
+                        value={approvalApprovedNote}
+                        onChange={(e) => {
+                          setApprovalApprovedNote(e.target.value);
+                          setApprovalApprovedNoteError(false);
+                        }}
+                        placeholder="ระบุหมายเหตุ"
+                        rows={3}
+                        style={{
+                          minHeight: "84px",
+                          resize: "vertical",
+                          padding: "10px 12px",
+                        }}
+                      />
+
+                      {approvalApprovedNoteError && (
+                        <small style={{ color: "#e5533d" }}>
+                          กรุณาระบุหมายเหตุ
+                        </small>
+                      )}
+                    </div>
+                  )}
+
+                  {shouldShowRejectedNote && (
+                    <div className="form-group">
+                      <label>
+                        โปรดระบุเหตุผลประกอบ
+                        <span style={{ color: "#e5533d", marginLeft: 4 }}>
+                          *
+                        </span>
+                      </label>
+
+                      <textarea
+                        className={`input-normal ${
+                          approvalRejectedNoteError ? "input-error" : ""
+                        }`}
+                        value={approvalRejectedNote}
+                        onChange={(e) => {
+                          setApprovalRejectedNote(e.target.value);
+                          setApprovalRejectedNoteError(false);
+                        }}
+                        placeholder="ระบุหมายเหตุ"
+                        rows={3}
+                        style={{
+                          minHeight: "84px",
+                          resize: "vertical",
+                          padding: "10px 12px",
+                        }}
+                      />
+
+                      {approvalRejectedNoteError && (
+                        <small style={{ color: "#e5533d" }}>
+                          กรุณาระบุหมายเหตุ
+                        </small>
+                      )}
                     </div>
                   )}
                 </form>

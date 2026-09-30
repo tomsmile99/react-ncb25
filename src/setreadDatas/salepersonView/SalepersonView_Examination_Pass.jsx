@@ -10,7 +10,7 @@ import { FaSearch, FaSyncAlt, FaDownload, FaCalendarAlt } from "react-icons/fa";
 import { InputGroup } from "react-bootstrap";
 import { FiSearch } from "react-icons/fi";
 import { IoMdPrint } from "react-icons/io";
-import { FaFileSignature } from "react-icons/fa";
+import { FaEye, FaFileSignature } from "react-icons/fa";
 import { BsSend } from "react-icons/bs";
 import { useNavigate } from "react-router-dom";
 import { BsFiletypeDoc } from "react-icons/bs";
@@ -84,6 +84,14 @@ const convertToThaiDate1 = (dateString) => {
 
   return `${day} ${month} ${year}`;
 };
+
+const escapeHtml = (value = "") =>
+  String(value)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#039;");
 
 const SalepersonView_Examination_Pass = () => {
   const getstore = useRecoilValue(userToken);
@@ -418,6 +426,30 @@ const SalepersonView_Examination_Pass = () => {
     window.open(url, "_blank");
   };
 
+  const handleViewApprovalReason = (item) => {
+    const customerName = `${item.CTM_title_name || ""}${item.CTM_firstname || ""} ${item.CTM_lastname || ""}`;
+    const approvalReason =
+      item.Form_Detal_approval || "-";
+
+    Swal.fire({
+      icon: "info",
+      title: "เหตุผลการให้สินเชื่อ",
+      html: `
+        <div style="text-align:left; line-height:1.7;">
+          <div><strong>เลขที่แบบฟอร์ม:</strong> ${escapeHtml(item.CTM_form_number || "-")}</div>
+          <div><strong>ชื่อลูกค้า:</strong> ${escapeHtml(customerName)}</div>
+          <hr />
+          <div><strong>เหตุผลประกอบ:</strong></div>
+          <div style="margin-top:6px; padding:10px; background:#f8fafc; border-radius:8px;">
+            ${escapeHtml(approvalReason)}
+          </div>
+        </div>
+      `,
+      confirmButtonText: "ปิด",
+      confirmButtonColor: "#0f3d78",
+    });
+  };
+
   const handleViewModel = (item) => {
     const id = item;
 
@@ -559,6 +591,9 @@ const SalepersonView_Examination_Pass = () => {
                   <th className="text-center" style={{ width: "10%" }}>
                     สถานะ
                   </th>
+                  <th className="text-center" style={{ width: "7%" }}>
+                    เหตุผล
+                  </th>
                   <th className="text-center" style={{ width: "10%" }}>
                     เลขที่สัญญา
                   </th>
@@ -568,7 +603,7 @@ const SalepersonView_Examination_Pass = () => {
                 {probationaryEmployees.length === 0 ? (
                   <tr>
                     <td
-                      colSpan={11} // ❗ ปรับตามจำนวน <th> ทั้งหมดของตาราง
+                      colSpan={13} // ❗ ปรับตามจำนวน <th> ทั้งหมดของตาราง
                       className="text-center"
                       style={{
                         padding: "20px",
@@ -688,6 +723,16 @@ const SalepersonView_Examination_Pass = () => {
                             02-ผ่านการอนุมัติ
                           </span>
                         )}
+                      </td>
+
+                      <td className="text-center">
+                        <button
+                          className="btn-icon"
+                          onClick={() => handleViewApprovalReason(item)}
+                          title="เหตุผลการให้สินเชื่อ"
+                        >
+                          < FaEye style={{ fontSize: "14px" }}/>
+                        </button>
                       </td>
 
                       <td>{item.Form_Contract_number || "-"}</td>
