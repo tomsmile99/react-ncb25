@@ -262,6 +262,16 @@ const SalepersonView_DataCustomer = ({ idForm }) => {
         return;
       }
 
+      if (!isAgeAtLeast20(birthdayCE)) {
+        Swal.fire({
+          icon: "warning",
+          title: "อายุลูกค้ายังไม่ถึง 20 ปีบริบูรณ์",
+          text: "ไม่สามารถทำรายการต่อได้ เนื่องจากลูกค้ายังอายุไม่ครบ 20 ปีบริบูรณ์",
+          confirmButtonText: "ตกลง",
+        });
+        return;
+      }
+
       if (!formData?.CTM_phone || formData.CTM_phone.trim() === "") {
         setPhoneError(true);
         Swal.fire({
@@ -532,6 +542,25 @@ const SalepersonView_DataCustomer = ({ idForm }) => {
     return `${ceYear}-${month.padStart(2, "0")}-${day.padStart(2, "0")}`;
   };
 
+  const isAgeAtLeast20 = (birthDateEn) => {
+    if (!birthDateEn) return false;
+
+    const birthDate = new Date(birthDateEn);
+    const today = new Date();
+
+    let age = today.getFullYear() - birthDate.getFullYear();
+    const monthDiff = today.getMonth() - birthDate.getMonth();
+
+    if (
+      monthDiff < 0 ||
+      (monthDiff === 0 && today.getDate() < birthDate.getDate())
+    ) {
+      age--;
+    }
+
+    return age >= 20;
+  };
+
   const getLoanTypes = async () => {
     try {
       const { data } = await apiClient.get("/api/insurances/customtype/loan");
@@ -621,6 +650,16 @@ const SalepersonView_DataCustomer = ({ idForm }) => {
           icon: "warning",
           title: "ข้อมูลไม่ครบ",
           text: "กรุณากรอกวันเดือนปีเกิดให้ครบ",
+        });
+        return;
+      }
+
+      if (!isAgeAtLeast20(birthdayCE)) {
+        Swal.fire({
+          icon: "warning",
+          title: "อายุลูกค้ายังไม่ถึง 20 ปีบริบูรณ์",
+          text: "ไม่สามารถทำรายการต่อได้ เนื่องจากลูกค้ายังอายุไม่ครบ 20 ปีบริบูรณ์",
+          confirmButtonText: "ตกลง",
         });
         return;
       }

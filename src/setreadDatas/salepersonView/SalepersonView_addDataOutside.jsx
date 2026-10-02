@@ -8,6 +8,16 @@ import { LuScanText } from "react-icons/lu";
 import { useNavigate } from "react-router-dom";
 import Swal from "sweetalert2";
 
+const getResponseList = (data, responseKeys) => {
+  if (Array.isArray(data)) return data;
+
+  for (const key of responseKeys) {
+    if (Array.isArray(data?.[key])) return data[key];
+  }
+
+  return [];
+};
+
 const SalepersonView_addDataOutside = ({ idForm }) => {
   const navigate = useNavigate();
   const getstore = useRecoilValue(userToken);
@@ -40,6 +50,8 @@ const SalepersonView_addDataOutside = ({ idForm }) => {
 
   const [branchManagers, setBranchManagers] = useState([]);
   const [areaManager, setAreaManager] = useState(null);
+  const [loanTypeOptions, setLoanTypeOptions] = useState([]);
+  const [customerTypeOptions, setCustomerTypeOptions] = useState([]);
 
   const GetDataTitle = async () => {
     try {
@@ -107,8 +119,86 @@ const SalepersonView_addDataOutside = ({ idForm }) => {
     }));
   };
 
+  const isBlank = (value) => String(value ?? "").trim() === "";
+
+  const validateOutsideForm = () => {
+    const requiredFields = [
+      {
+        label: "คำนำหน้าลูกค้า",
+        value: formData.FormOutside_customer_title,
+      },
+      {
+        label: "ชื่อลูกค้า",
+        value: formData.FormOutside_customer_firstname,
+      },
+      {
+        label: "นามสกุลลูกค้า",
+        value: formData.FormOutside_customer_lastname,
+      },
+      {
+        label: "ประเภทลูกค้า",
+        value: formData.FormOutside_customer_type,
+      },
+      {
+        label: "ประเภทสินเชื่อ",
+        value: formData.FormOutside_loan_type,
+      },
+      {
+        label: "วงเงินขอสินเชื่อ",
+        value: formData.FormOutside_credit_limit,
+      },
+      {
+        label: "ผู้รับรองเสนอพิจารณา",
+        value: formData.FormOutside_reviewer_id,
+      },
+      {
+        label: "ผู้อนุมัติ",
+        value: formData.FormOutside_approver_id,
+      },
+    ];
+
+    const missingFields = requiredFields.filter((item) => isBlank(item.value));
+
+    if (missingFields.length > 0) {
+      Swal.fire({
+        icon: "warning",
+        title: "กรุณากรอกข้อมูลให้ครบถ้วน",
+        html: `
+          <div style="text-align:left">
+            ${missingFields
+              .map((item) => `<div>• ${item.label}</div>`)
+              .join("")}
+          </div>
+        `,
+        confirmButtonText: "ตกลง",
+      });
+
+      return false;
+    }
+
+    if (Number(formData.FormOutside_credit_limit) <= 0) {
+      Swal.fire({
+        icon: "warning",
+        title: "กรุณากรอกวงเงินให้ถูกต้อง",
+        text: "วงเงินขอสินเชื่อต้องมากกว่า 0 บาท",
+        confirmButtonText: "ตกลง",
+      });
+
+      return false;
+    }
+
+    return true;
+  };
+
   const handleCheckOutside = async () => {
-    const fullName = `${formData.FormOutside_customer_title}${formData.FormOutside_customer_firstname} ${formData.FormOutside_customer_lastname}`;
+    if (!validateOutsideForm()) return;
+
+    const fullName =
+      `${formData.FormOutside_customer_title}${formData.FormOutside_customer_firstname} ${formData.FormOutside_customer_lastname}`.trim();
+    const selectedCustomerTypeName = getCustomerTypeName(
+      formData.FormOutside_customer_type,
+    );
+    const selectedLoanTypeName = getLoanTypeName(formData.FormOutside_loan_type);
     // ✅ 0. ตรวจสอบเบอร์โทรศัพท์ก่อนเสมอ
     // if (!formData?.CTM_phone || formData.CTM_phone.trim() === "") {
     //   setPhoneError(true);
@@ -127,9 +217,13 @@ const SalepersonView_addDataOutside = ({ idForm }) => {
       ...formData,
       // 🔥 override ตัวนี้
       FormOutside_customer_name: fullName,
+      CMTN_Name: selectedCustomerTypeName,
+      LTNL_Name: selectedLoanTypeName,
+      FormOutside_customer_type_name: selectedCustomerTypeName,
+      FormOutside_loan_type_name: selectedLoanTypeName,
     };
 
-    console.log(payload);
+    // console.log(payload);
 
     try {
       const { data } = await apiClient.post(
@@ -224,9 +318,67 @@ const SalepersonView_addDataOutside = ({ idForm }) => {
     return Number(value).toLocaleString("en-US");
   };
 
+  const getLoanTypes = async () => {
+    try {
+      const { data } = await apiClient.get("/api/insurances/customtype/loan");
+      const result = getResponseList(data, [
+        "loanTypes",
+        "loanType",
+        "sqlLoanType",
+        "result",
+        "data",
+      ]);
+
+      setLoanTypeOptions(
+        result.filter((item) => String(item?.LTNL_Status) === "1"),
+      );
+    } catch (error) {
+      console.error("โหลดข้อมูลประเภทสินเชื่อไม่สำเร็จ:", error);
+      setLoanTypeOptions([]);
+    }
+  };
+
+  const getCustomerTypes = async () => {
+    try {
+      const { data } = await apiClient.get(
+        "/api/insurances/customtype/customer",
+      );
+      const result = getResponseList(data, [
+        "customerTypes",
+        "customerType",
+        "sqlCustomerType",
+        "result",
+        "data",
+      ]);
+
+      setCustomerTypeOptions(
+        result.filter((item) => String(item?.CMTN_Status) === "1"),
+      );
+    } catch (error) {
+      console.error("โหลดข้อมูลประเภทลูกค้าไม่สำเร็จ:", error);
+      setCustomerTypeOptions([]);
+    }
+  };
+
+  const getLoanTypeName = (id) => {
+    return (
+      loanTypeOptions.find((item) => String(item?.LTNL_id) === String(id))
+        ?.LTNL_Name || "-"
+    );
+  };
+
+  const getCustomerTypeName = (id) => {
+    return (
+      customerTypeOptions.find((item) => String(item?.CMTN_id) === String(id))
+        ?.CMTN_Name || "-"
+    );
+  };
+
   useEffect(() => {
     GetDataTitle(); // 1. โหลดข้อมูล title ก่อน
     fetchCustomerTypes(); // 2. โหลด dropdown
+    getLoanTypes();
+    getCustomerTypes();
 
     // 3. generate code แล้ว set ลง state
     setScfCode(generateSCFCode());
@@ -379,27 +531,11 @@ const SalepersonView_addDataOutside = ({ idForm }) => {
                 onChange={handleChange}
               >
                 <option value="">-- เลือกประเภทลูกค้า --</option>
-                <option value="1">ลูกค้าใหม่</option>
-                <option value="2">
-                  ลูกค้าใหม่ (ลูกค้าเก่าปิดบัญชี ตั้งแต่ 1 ปี กลับมาใช้บริการ)
-                </option>
-                <option value="3">ลูกค้าใหม่ (ย้ายไฟแนนซ์)</option>
-                <option value="4">ลูกค้าเก่า</option>
-                <option value="5">ลูกค้าเก่า (ย้ายไฟแนนซ์)</option>
-                <option value="6">
-                  ลูกค้าเก่าต่อสัญญา/RENEW (ขอตรวจนอกหลักเกณฑ์)
-                </option>
-                <option value="7">ลูกค้าเก่าต่อสัญญา/RENEW เพิ่มวงเงิน</option>
-              
-                <option value="8">
-                  ลูกค้าเก่าต่อสัญญา/RENEW เงื่อนไขการชำระรายงวด
-                  มีการต่อสัญญาต่อเนื่อง ตั้งแต่ 1 ปีขึ้นไป
-                </option>
-                   <option value="9">
-                    ลูกค้าเก่า เงื่อนไขสินเชื่อเพื่อให้ความช่วยเหลือลูกหนี้
-                </option>
-
-              
+                {customerTypeOptions.map((item) => (
+                  <option key={item.CMTN_id} value={item.CMTN_id}>
+                    {item.CMTN_Name}
+                  </option>
+                ))}
               </select>
             </div>
             <div className="form-row">
@@ -412,16 +548,11 @@ const SalepersonView_addDataOutside = ({ idForm }) => {
                 onChange={handleChange}
               >
                 <option value="">-- เลือกประเภทสินเชื่อ --</option>
-                <option value="1">สินเชื่อส่วนบุคคล</option>
-                <option value="2">สินเชื่อนาโนไฟแนนซ์</option>
-                <option value="3">สินเชื่อที่ดิน</option>
-                <option value="4">สินเชื่อโซลาร์รูฟท็อป</option>
-                <option value="5">สินเชื่อโซลาร์แอร์</option>
-                <option value="6">สินเชื่อโซลาร์ไมโครอินเวอร์เตอร์</option>
-                <option value="7">สินเชื่อเช่าซื้อ (รถจักรยานยนต์ใหม่)</option>
-                <option value="8">สินเชื่อเช่าซื้อ (รถแลกเงิน)</option>
-                <option value="9">สินเชื่อทะเบียนรถ</option>
-                <option value="10">สินเชื่อโซลาร์แอร์</option>
+                {loanTypeOptions.map((item) => (
+                  <option key={item.LTNL_id} value={item.LTNL_id}>
+                    {item.LTNL_Name}
+                  </option>
+                ))}
               </select>
             </div>
             <div className="form-row">

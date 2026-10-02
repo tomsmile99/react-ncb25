@@ -492,6 +492,18 @@ const SalepersonView_addData = ({ idForm }) => {
       return;
     }
 
+    const birthdayCE = convertBirthdayToCE();
+
+    if (!isAgeAtLeast20(birthdayCE)) {
+      Swal.fire({
+        icon: "warning",
+        title: "อายุลูกค้ายังไม่ถึง 20 ปีบริบูรณ์",
+        text: "ไม่สามารถทำรายการต่อได้ เนื่องจากลูกค้ายังอายุไม่ครบ 20 ปีบริบูรณ์",
+        confirmButtonText: "ตกลง",
+      });
+      return;
+    }
+
     if (!customerLastname) return setShowWarningPopup(true);
 
     // 🔥 ถ้ามีค่า out = "out"
