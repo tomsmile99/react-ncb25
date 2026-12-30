@@ -19,6 +19,8 @@ import { FaSearch } from "react-icons/fa";
 import { FaCheckCircle } from "react-icons/fa";
 import { PiMicrosoftExcelLogoFill } from "react-icons/pi";
 import { TbLocationPin } from "react-icons/tb";
+import { GrAnnounce } from "react-icons/gr";
+import { VscGraphLeft } from "react-icons/vsc";
 // icons
 import {
   FcDownLeft,
@@ -65,7 +67,7 @@ const Navbar = ({
   );
 
   //เมนูความเสี่ยงสูง
-  const allowManagementMenuDanger = ["003792", "004245", "000274", "002743", "000806"]; // <-- เจ้าหน้าที่เห็นเมนูนีี้เฉพาะบางคน
+  const allowManagementMenuDanger = ["003792", "004245", "000274", "002743", "000806", "004187"]; // <-- เจ้าหน้าที่เห็นเมนูนีี้เฉพาะบางคน
   const canSeeManagementMenuDanger = allowManagementMenuDanger.includes(
     String(PerD),
   );
@@ -193,6 +195,7 @@ const Navbar = ({
                     {/* <Badge count={contDataMenuChkCD3} /> */}
                   </NavLink>
                 </li>
+                
 
                 {/* เมนูแก้ไข */}
 
@@ -229,6 +232,17 @@ const Navbar = ({
                     />
                     <p>แจ้งรอการแก้ไขข้อมูล</p>
                     <Badge count={contDataMenuChkCD2} />
+                  </NavLink>
+                </li>
+
+                <li className="nav-item">
+                  <NavLink to="/Adminfollow_DashboardEdit" className={navClass}>
+                    <VscGraphLeft
+                      className=""
+                      style={{ color: "#06407aff", fontSize: "13px" }}
+                    />
+                    <p style={{ fontSize: "12px" }}>แดชบอร์ดแสดงรายการตีกลับ</p>
+                    {/* <Badge count={contDataMenuChkCD3} /> */}
                   </NavLink>
                 </li>
 
@@ -287,47 +301,7 @@ const Navbar = ({
               </>
             )}
 
-            {canSeeManagementMenuDanger && (
-              <>
-                <li
-                  className="nav-header header-minimal"
-                  style={{
-                    background:
-                      "linear-gradient(135deg, #0158bbff 0%, #002b57 100%)",
-                    color: "#fff",
-                    padding: "8px 14px",
-                    borderRadius: "14px",
-                    marginBottom: "10px",
-                    fontWeight: "600",
-                    fontSize: "14px",
-                    boxShadow: "0 2px 6px rgba(0, 0, 50, 0.06)",
-                  }}
-                >
-                  <PiMicrosoftExcelLogoFill
-                    style={{
-                      color: "#fff",
-                      fontSize: "20px",
-                      flexShrink: 0, // ป้องกันการบิดขนาด
-                      marginRight: "5",
-                    }}
-                  />
-                  <span>รายงานความเสี่ยงสูง</span>
-                </li>
-
-                <li className="nav-item">
-                  <NavLink to="/ReportNCBLiteMainDanger" className={navClass}>
-                    <PiMicrosoftExcelLogoFill
-                      className=""
-                      style={{ color: "#06407aff", fontSize: "19px" }}
-                    />
-                    <p style={{ fontSize: "12px" }}>
-                      สรุปการยื่นขอสืบค้นกลุ่มเสี่ยงสูง
-                    </p>
-                    {/* <Badge count={getemployee_contain_Counts} /> */}
-                  </NavLink>
-                </li>
-              </>
-            )}
+           
 
             {canSeeManagementMenu && (
               <>
@@ -373,6 +347,58 @@ const Navbar = ({
                       style={{ color: "#06407aff", fontSize: "19px" }}
                     />
                     <p>ประเภทสินเชื่อ & ประเภทลูกค้า</p>
+                    {/* <Badge count={getemployee_contain_Counts} /> */} 
+                  </NavLink>
+                </li>
+                <li className="nav-item">
+                  <NavLink to="/Admin_Management_Announce" className={navClass}>
+                    <GrAnnounce
+                      className=""
+                      style={{ color: "#06407aff", fontSize: "19px" }}
+                    />
+                    <p>ประกาศและบันทึกข้อความ</p>
+                    {/* <Badge count={getemployee_contain_Counts} /> */}
+                  </NavLink>
+                </li>
+              </>
+            )}
+
+             {canSeeManagementMenuDanger && (
+              <>
+                <li
+                  className="nav-header header-minimal"
+                  style={{
+                    background:
+                      "linear-gradient(135deg, #0158bbff 0%, #002b57 100%)",
+                    color: "#fff",
+                    padding: "8px 14px",
+                    borderRadius: "14px",
+                    marginBottom: "10px",
+                    fontWeight: "600",
+                    fontSize: "14px",
+                    boxShadow: "0 2px 6px rgba(0, 0, 50, 0.06)",
+                  }}
+                >
+                  <PiMicrosoftExcelLogoFill
+                    style={{
+                      color: "#fff",
+                      fontSize: "20px",
+                      flexShrink: 0, // ป้องกันการบิดขนาด
+                      marginRight: "5",
+                    }}
+                  />
+                  <span>รายงานความเสี่ยงสูง</span>
+                </li>
+
+                <li className="nav-item">
+                  <NavLink to="/ReportNCBLiteMainDanger" className={navClass}>
+                    <PiMicrosoftExcelLogoFill
+                      className=""
+                      style={{ color: "#06407aff", fontSize: "19px" }}
+                    />
+                    <p style={{ fontSize: "12px" }}>
+                      สรุปการยื่นขอสืบค้นกลุ่มเสี่ยงสูง
+                    </p>
                     {/* <Badge count={getemployee_contain_Counts} /> */}
                   </NavLink>
                 </li>
